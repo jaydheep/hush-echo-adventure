@@ -1,0 +1,11 @@
+{
+  "name": "HUSH: Echoes Below",
+  "short_name": "HUSH",
+  "description": "A sonar adventure in the dark.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#03080b",
+  "theme_color": "#03080b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>HUSH: Echoes Below</title>
+<meta name="author" content="jaydheep R (JK)">
+<meta name="description" content="HUSH is a sonar adventure. The world is dark, your echo is the only light, and everything that hunts you can hear it too.">
+<meta name="theme-color" content="#03080b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hudbtns" hidden>
+  <button id="btnPause" type="button" aria-label="Pause">&#10074;&#10074;</button>
+  <button id="btnFs" type="button" aria-label="Fullscreen">&#9974;</button>
+</div>
+
+<div id="touch" hidden>
+  <button id="bSneak" type="button">SNEAK</button>
+  <button id="bFlare" type="button">FLARE</button>
+  <button id="bWhisper" type="button">WHISPER</button>
+  <button id="bPing" type="button">PING</button>
+</div>
+
+<div id="ui" class="on">
+  <section id="title" class="panel">
+    <h1>HUSH</h1>
+    <p class="sub">Echoes Below</p>
+    <p class="blurb">The world is dark. Your echo is the only light, and everything that hunts you can hear it too.</p>
+    <button id="btnContinue" class="cta" type="button">Begin</button>
+    <button id="btnLevels" type="button">Levels</button>
+    <div class="two"><button id="btnHelp" type="button">How to play</button><button id="btnSettings" type="button">Settings</button></div>
+    <button id="btnFs2" type="button">Full screen</button>
+    <small class="credit">Created by jaydheep R (JK)</small>
+  </section>
+
+  <section id="story" class="panel" hidden>
+    <p id="storyText" class="story"></p>
+    <button id="storyGo" class="cta" type="button">Continue</button>
+  </section>
+
+  <section id="help" class="panel" hidden>
+    <h2>How to play</h2>
+    <ul class="how">
+      <li><b>You cannot see.</b> Send a <b>PING</b> and the sound spreads through the cave, lighting up walls, relics, hazards and hunters as it reaches them. Sound bends around corners.</li>
+      <li><b>Everything hears you.</b> Pings and loud footsteps call the blind Listeners to the spot. Sneak to move silently. A WHISPER is quieter and costs less.</li>
+      <li>Collect all the <b>relics</b>, then follow the golden arrow to the gate. Reach the Heart Bell in the deepest cave.</li>
+      <li><b>Flares</b> light a small area for a while, but they are loud when they land.</li>
+      <li class="keys"><b>Keyboard:</b> WASD or arrows move, Space ping, Q whisper, E flare, Shift sneak, Esc pause, F full screen.</li>
+      <li class="keys"><b>Touch:</b> drag on the left side to move (a gentle push sneaks), use the buttons on the right.</li>
+    </ul>
+    <button id="helpGo" class="cta" type="button">Got it</button>
+  </section>
+
+  <section id="select" class="panel" hidden>
+    <h2>Levels</h2>
+    <div id="levels"></div>
+    <button id="selBack" type="button">Back</button>
+  </section>
+
+  <section id="settings" class="panel" hidden>
+    <h2>Settings</h2>
+    <div id="setList"></div>
+    <button id="setBack" class="cta" type="button">Back</button>
+  </section>
+
+  <section id="pause" class="panel" hidden>
+    <h2>Paused</h2>
+    <button id="pResume" class="cta" type="button">Resume</button>
+    <div class="two"><button id="pRestart" type="button">Restart</button><button id="pSettings" type="button">Settings</button></div>
+    <div class="two"><button id="pLevels" type="button">Levels</button><button id="pHome" type="button">Home</button></div>
+  </section>
+
+  <section id="dead" class="panel" hidden>
+    <h2 class="red">Swallowed</h2>
+    <p id="deadMsg" class="blurb"></p>
+    <button id="dRetry" class="cta" type="button">Try again</button>
+    <button id="dHome" type="button">Home</button>
+  </section>
+
+  <section id="win" class="panel" hidden>
+    <h2 id="winTitle">Level complete</h2>
+    <dl id="winStats" class="stats"></dl>
+    <button id="winNext" class="cta" type="button">Next level</button>
+    <div class="two"><button id="winAgain" type="button">Replay</button><button id="winLevels" type="button">Levels</button></div>
+  </section>
+
+  <section id="gift" class="panel" hidden>
+    <h2>The Deep gives a gift</h2>
+    <p class="blurb">Choose one. It stays with you.</p>
+    <div id="gifts"></div>
+  </section>
+</div>
+
+<script src="audio.js"></script>
+<script src="gen.js"></script>
+<script src="ui.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
