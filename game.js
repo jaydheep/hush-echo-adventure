@@ -1,10 +1,10 @@
 'use strict';
-/* HUSH: the world is dark. Your echo is the only light, and everything hunting you hears it too. */
+/* OLI: the world is dark. Your echo is the only light, and everything hunting you hears it too. */
 const cv = $('c'), ctx = cv.getContext('2d');
 let W = 1, H = 1, S = 40, dpr = 1;
-const G = { state: 'title', t: 0, L: 0, time: 0, msg: '', msgT: 0, red: 0, hint: 0, demoT: 0, deadT: 0, winT: 0, lore: '' };
+const G = { state: 'title', t: 0, L: 0, time: 0, msg: '', msgT: 0, red: 0, hint: 0, demoT: 0, deadT: 0, winT: 0, punch: 0, fade: 1, chapter: 0, crystals: 0 };
 const IN = { keys: {}, sx: 0, sy: 0, sneak: false, stick: null, touch: false };
-let LV = null, P = null, lit = null, flash = null, mem = null, pings = [], flares = [], ents = [], items = [], dust = [], shake = 0, stepT = 0, beatT = 0, exitMsgT = 0;
+let LV = null, P = null, lit = null, flash = null, mem = null, pings = [], flares = [], ents = [], items = [], crystalAt = null, shake = 0, stepT = 0, beatT = 0, exitMsgT = 0;
 const cam = { x: 0, y: 0 };
 const SPEED = 3.7;
 const DIRS = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
@@ -56,8 +56,32 @@ function emit(x, y, R, o) {
 function newWorld(L) {
   LV = genLevel(L, DIFFS[SET.diff] || DIFFS.normal);
   const N = LV.w * LV.h; lit = new Float32Array(N); flash = new Float32Array(N); mem = new Uint8Array(N);
-  pings = []; flares = []; dust = [];
-  for (let i = 0; i < 36; i++) dust.push({ x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .01, vy: -Math.random() * .012, a: .05 + Math.random() * .12 });
+  pings = []; flares = []; decorate(L); themeUI(LV.zone);
+}
+const themeUI = z => document.documentElement.style.setProperty('--ac', ZONES[z].col.join(','));
+function decorate(L) {
+  const r = rng(L * 104729 + 7), w = LV.w, h = LV.h, g = LV.g, opens = [], edge = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x; if (g[i] !== 0) continue; opens.push(i);
+    const d = g[i - w] === 1 ? 0 : g[i + 1] === 1 ? 1 : g[i + w] === 1 ? 2 : g[i - 1] === 1 ? 3 : -1; if (d >= 0) edge.push([i, d]);
+  }
+  LV.deco = [];
+  for (let k = 0, n = Math.floor(opens.length * .05); k < n && edge.length; k++) { const [i, d] = edge[Math.floor(r() * edge.length)]; LV.deco.push({ x: i % w, y: (i / w) | 0, d, s: .7 + r() * .6, ph: r() * 6 }); }
+  LV.crystals = [];
+  const far = (x, y, o, m) => Math.hypot(o.x - x, o.y - y) < m;
+  for (let tries = 0; tries < 800 && LV.crystals.length < 5; tries++) {
+    const i = opens[Math.floor(r() * opens.length)], x = i % w, y = (i / w) | 0;
+    if (LV.hz[i] || LV.fl[i] || far(x, y, LV.start, 7) || far(x, y, LV.exit, 3) || LV.relics.some(q => far(x, y, q, 3)) || LV.crystals.some(c => far(x, y, c, 10))) continue;
+    LV.crystals.push({ i, x, y, on: false, order: null, dist: null, t: 0 });
+  }
+  crystalAt = new Int16Array(w * h).fill(-1); LV.crystals.forEach((c, k) => { crystalAt[c.i] = k; });
+}
+function wake(n) {
+  const k = LV.crystals[n]; if (k.on) return;
+  const f = flood(k.x, k.y, 3.2); k.on = true; k.t = G.t; k.order = f.order; k.dist = f.dist;
+  if (G.state !== 'play') return;
+  G.crystals++; P.en = Math.min(P.maxen, P.en + 25); sfx('crystal'); vibe(20);
+  if (G.crystals === LV.crystals.length) { P.hp = Math.min(P.maxhp, P.hp + 1); say('The cave sings. Every crystal is awake. You feel stronger.', 4); } else say(`Resonant crystal ${G.crystals} of ${LV.crystals.length}. Echo restored.`, 2.5);
 }
 function startLevel(L) {
   G.L = L; newWorld(L); const up = SAVE.up, Z = ZONES[LV.zone];
@@ -68,9 +92,9 @@ function startLevel(L) {
   LV.hearts.forEach(r => items.push({ k: 'heart', x: r.x + .5, y: r.y + .5, got: false }));
   if (LV.shard) items.push({ k: 'shard', x: LV.shard.x + .5, y: LV.shard.y + .5, got: !!SAVE.shards[L] });
   ents = LV.enemies.map(e => ({ t: e.t, final: e.final, x: e.x + .5, y: e.y + .5, state: 'wander', field: null, alertAt: 0, prio: 0, huntT: -9, gx: null, gy: 0, search: 0, last: -1, dir: 0, blip: 0 }));
-  IN.sneak = false; $('bSneak').classList.remove('on'); G.state = 'play'; G.time = 0; G.hint = 14; G.red = 0; shake = 0; exitMsgT = 0;
+  P.trail = []; P.pings = 0; G.crystals = 0; G.chapter = 3.8; G.fade = 1; G.punch = 0; IN.sneak = false; $('bSneak').classList.remove('on'); G.state = 'play'; G.time = 0; G.hint = 14; G.red = 0; shake = 0; exitMsgT = 0;
   cam.x = P.x; cam.y = P.y; drone(LV.zone);
-  say(L === 14 ? 'Find three relics, then ring the Heart Bell.' : `${Z.name}  -  find ${LV.relics.length} relics, then the gate`, 4.5);
+  sfx('chapter');
   emit(P.x, P.y, 7, { reveal: true, speed: 9 });
 }
 function demoStart() {
@@ -80,7 +104,7 @@ function demoStart() {
 function die() { G.state = 'dying'; G.deadT = 1.1; sfx('die'); vibe([200, 60, 200]); }
 function winLevel() {
   G.state = 'winning'; G.winT = 1.3; sfx(G.L === 14 ? 'bell' : 'win'); vibe([40, 40, 80]);
-  G.stats = { time: G.time, hits: P.hits, stars: P.hits === 0 ? 3 : P.hits <= 2 ? 2 : 1 };
+  G.stats = { time: G.time, hits: P.hits, stars: P.hits === 0 ? 3 : P.hits <= 2 ? 2 : 1, crystals: G.crystals + '/' + LV.crystals.length };
 }
 function hurt(n) {
   if (P.inv > 0 || G.state !== 'play') return;
@@ -93,7 +117,7 @@ function ping(kind) {
   if (G.state !== 'play') return;
   const big = kind === 'big', cost = big ? 34 : 10;
   if (P.en < cost) { sfx('deny'); return; }
-  P.en -= cost;
+  P.en -= cost; P.pings++; if (big) G.punch = 1;
   emit(P.x, P.y, big ? 15 * ZONES[LV.zone].ping * (1 + .15 * SAVE.up.echo) : 6, { reveal: true, speed: big ? 13 : 10, prio: big ? 3 : 2 });
   sfx(big ? 'ping' : 'whisper'); if (big) vibe(25);
 }
@@ -144,7 +168,7 @@ function lightStep(dt) {
   for (let i = 0; i < lit.length; i++) { if (lit[i] > 0) lit[i] = Math.max(0, lit[i] - dt * .3); if (flash[i] > 0) flash[i] = Math.max(0, flash[i] - dt * 2.4); }
   for (let k = pings.length - 1; k >= 0; k--) {
     const p = pings[k], D = (G.t - p.t0) * p.speed * 10, o = p.f.order, ds = p.f.dist;
-    while (p.ptr < o.length && ds[o[p.ptr]] <= D) { const i = o[p.ptr++]; lit[i] = 1; flash[i] = 1; mem[i] = 1; }
+    while (p.ptr < o.length && ds[o[p.ptr]] <= D) { const i = o[p.ptr++]; lit[i] = 1; flash[i] = 1; mem[i] = 1; if (crystalAt[i] >= 0) wake(crystalAt[i]); }
     if (p.ptr >= o.length) pings.splice(k, 1);
   }
   for (let k = flares.length - 1; k >= 0; k--) {
@@ -152,6 +176,7 @@ function lightStep(dt) {
     const a = Math.min(1, f.t / 3) * .9;
     for (const i of f.order) { lit[i] = Math.max(lit[i], a); mem[i] = 1; }
   }
+  for (const k of LV.crystals) if (k.on) for (const i of k.order) if (k.dist[i] <= 32) lit[i] = Math.max(lit[i], .55 * (1 - k.dist[i] / 40));
   if (P && G.state !== 'title') {
     const px = Math.floor(P.x), py = Math.floor(P.y);
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
@@ -163,7 +188,7 @@ function lightStep(dt) {
 
 function update(dt) {
   G.t += dt; if (!LV) return;
-  for (const d of dust) { d.x = (d.x + d.vx * dt * 6 + 1) % 1; d.y = (d.y + d.vy * dt * 6 + 1) % 1; }
+  G.fade = Math.max(0, G.fade - dt * 1.3); G.punch = Math.max(0, G.punch - dt * 4);
   if (G.state === 'title') {
     G.demoT -= dt;
     if (G.demoT <= 0) {
@@ -178,7 +203,7 @@ function update(dt) {
   if (G.state === 'winning') { G.winT -= dt; lightStep(dt); if (G.winT <= 0) { G.state = 'won'; onWin(G.stats); } return; }
   if (G.state !== 'play') return;
   const up = SAVE.up, Z = ZONES[LV.zone], D = DIFFS[SET.diff] || DIFFS.normal;
-  G.time += dt; G.msgT -= dt; G.hint -= dt; P.inv -= dt; shake = Math.max(0, shake - dt); G.red = Math.max(0, G.red - dt * 1.6); exitMsgT -= dt;
+  G.time += dt; G.chapter = Math.max(0, G.chapter - dt); G.msgT -= dt; G.hint -= dt; P.inv -= dt; shake = Math.max(0, shake - dt); G.red = Math.max(0, G.red - dt * 1.6); exitMsgT -= dt;
   const k = IN.keys;
   let ix = IN.sx + ((k.ArrowRight || k.d || k.D) ? 1 : 0) - ((k.ArrowLeft || k.a || k.A) ? 1 : 0);
   let iy = IN.sy + ((k.ArrowDown || k.s || k.S) ? 1 : 0) - ((k.ArrowUp || k.w || k.W) ? 1 : 0);
@@ -189,6 +214,9 @@ function update(dt) {
   const ti = Math.floor(P.y) * LV.w + Math.floor(P.x), fl = LV.fl[ti];
   moveP((P.vx + (fl ? [1, 0, -1, 0][fl - 1] * 2.2 : 0)) * dt, (P.vy + (fl ? [0, 1, 0, -1][fl - 1] * 2.2 : 0)) * dt);
   const moving = Math.hypot(P.vx, P.vy) > .8;
+  if (moving) P.trail.push({ x: P.x, y: P.y, t: .7 });
+  for (const q of P.trail) q.t -= dt;
+  while (P.trail.length && P.trail[0].t <= 0) P.trail.shift();
   if (moving && !sneak) { stepT -= dt; if (stepT <= 0) { stepT = .36; emit(P.x, P.y, 4.5 * (1 - .25 * up.steps), { prio: 1 }); } } else stepT = Math.min(stepT, .12);
   P.en = Math.min(P.maxen, P.en + (moving ? 5 : 11) * D.regen * dt);
   if (LV.hz[ti]) hurt(1);
@@ -214,142 +242,6 @@ function update(dt) {
   if (near < 7) { beatT -= dt; if (beatT <= 0) { beatT = .3 + near * .09; sfx('beat', 1 - near / 7); } shake = Math.max(shake, near < 3 ? (3 - near) * .08 : 0); }
   cam.x += (P.x - cam.x) * Math.min(1, dt * 6); cam.y += (P.y - cam.y) * Math.min(1, dt * 6);
   lightStep(dt);
-}
-
-/* ---------- drawing ---------- */
-function heart(x, y, s, full) {
-  ctx.beginPath(); ctx.moveTo(x, y + s * .38);
-  ctx.bezierCurveTo(x - s * .7, y - s * .05, x - s * .55, y - s * .65, x, y - s * .25);
-  ctx.bezierCurveTo(x + s * .55, y - s * .65, x + s * .7, y - s * .05, x, y + s * .38); ctx.closePath();
-  if (full) { ctx.fillStyle = '#ff5a78'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(255,90,120,.45)'; ctx.lineWidth = 2; ctx.stroke(); }
-}
-function draw() {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const Z = ZONES[LV ? LV.zone : 0], cs = Z.col.join(',');
-  ctx.fillStyle = `rgb(${Z.bg})`; ctx.fillRect(0, 0, W, H);
-  if (!LV) return;
-  const rf = SET.reduce ? .45 : 1, jx = shake > 0 ? (Math.random() - .5) * shake * 16 : 0, jy = shake > 0 ? (Math.random() - .5) * shake * 16 : 0;
-  const ox = W / 2 - cam.x * S + jx, oy = H / 2 - cam.y * S + jy, w = LV.w, g = LV.g;
-  const x0 = Math.max(0, Math.floor(cam.x - W / 2 / S) - 1), x1 = Math.min(w - 1, Math.ceil(cam.x + W / 2 / S) + 1);
-  const y0 = Math.max(0, Math.floor(cam.y - H / 2 / S) - 1), y1 = Math.min(LV.h - 1, Math.ceil(cam.y + H / 2 / S) + 1);
-  ctx.lineCap = 'round';
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const i = y * w + x, l = lit[i], f = flash[i] * rf, m = (SET.memory && mem[i]) ? .1 : 0, a = Math.max(l, m);
-    if (a < .012 && f < .012) continue;
-    const px = ox + x * S, py = oy + y * S;
-    if (g[i] === 1) {
-      ctx.fillStyle = `rgba(${cs},${a * .3 + f * .4})`; ctx.fillRect(px, py, S + .5, S + .5);
-      const ea = Math.min(1, a * 1.15 + f);
-      ctx.strokeStyle = `rgba(${cs},${ea})`; ctx.lineWidth = Math.max(1.5, S / 22); ctx.beginPath();
-      if (y > 0 && g[i - w] === 0) { ctx.moveTo(px, py); ctx.lineTo(px + S, py); }
-      if (y < LV.h - 1 && g[i + w] === 0) { ctx.moveTo(px, py + S); ctx.lineTo(px + S, py + S); }
-      if (x > 0 && g[i - 1] === 0) { ctx.moveTo(px, py); ctx.lineTo(px, py + S); }
-      if (x < w - 1 && g[i + 1] === 0) { ctx.moveTo(px + S, py); ctx.lineTo(px + S, py + S); }
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = `rgba(${cs},${a * .09 + f * .28})`; ctx.fillRect(px, py, S + .5, S + .5);
-      const hz = LV.hz[i];
-      if (hz && a > .1) {
-        if (hz === 2) { ctx.fillStyle = `rgba(255,${90 + 50 * Math.sin(G.t * 3 + x)},30,${a * .65 + f * .3})`; ctx.fillRect(px + 1, py + 1, S - 2, S - 2); }
-        else { ctx.fillStyle = `rgba(255,80,100,${a * .9})`; for (let q = 0; q < 3; q++) { ctx.beginPath(); ctx.moveTo(px + S * (.15 + q * .3), py + S * .85); ctx.lineTo(px + S * (.3 + q * .3), py + S * .3); ctx.lineTo(px + S * (.45 + q * .3), py + S * .85); ctx.fill(); } }
-      }
-      const fl = LV.fl[i];
-      if (fl && a > .1) {
-        const ang = (fl - 1) * Math.PI / 2, cx = px + S / 2, cy = py + S / 2, ph = (G.t * 1.2) % 1;
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.fillStyle = `rgba(${cs},${a * .8})`;
-        for (let q = 0; q < 2; q++) { const o = ((ph + q * .5) % 1 - .5) * S * .7; ctx.beginPath(); ctx.moveTo(o + S * .12, 0); ctx.lineTo(o - S * .08, -S * .17); ctx.lineTo(o - S * .08, S * .17); ctx.fill(); }
-        ctx.restore();
-      }
-    }
-  }
-  const tl = (x, y) => { const i = Math.floor(y) * w + Math.floor(x); return Math.min(1, lit[i] * 1.3 + flash[i] * 1.2 * rf); };
-  const open = P && P.relics >= LV.relics.length;
-  { // the gate or the Bell
-    const ex = ox + (LV.exit.x + .5) * S, ey = oy + (LV.exit.y + .5) * S, a = Math.max(tl(LV.exit.x + .5, LV.exit.y + .5), open ? .55 + .2 * Math.sin(G.t * 3) : 0);
-    if (a > .03 && ex > -S * 4 && ey > -S * 4 && ex < W + S * 4 && ey < H + S * 4) {
-      const final = G.L === 14, c = open ? '255,220,120' : cs, gr = ctx.createRadialGradient(ex, ey, 0, ex, ey, S * (open ? 2.2 : 1.1));
-      gr.addColorStop(0, `rgba(${c},${a * .8})`); gr.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = gr; ctx.fillRect(ex - S * 3, ey - S * 3, S * 6, S * 6);
-      ctx.strokeStyle = `rgba(${c},${a})`; ctx.lineWidth = 3;
-      if (final) { ctx.beginPath(); ctx.arc(ex, ey - S * .05, S * .3, Math.PI, 0); ctx.lineTo(ex + S * .36, ey + S * .28); ctx.lineTo(ex - S * .36, ey + S * .28); ctx.closePath(); ctx.stroke(); ctx.beginPath(); ctx.arc(ex, ey + S * .36, S * .07, 0, 7); ctx.stroke(); }
-      else { ctx.beginPath(); ctx.arc(ex, ey, S * .36, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(ex, ey, S * .2 + Math.sin(G.t * 4) * S * .04, 0, 7); ctx.stroke(); }
-    }
-  }
-  for (const it of items) {
-    if (it.got && it.k !== 'shard') continue;
-    const a = tl(it.x, it.y); if (a < .05 || (it.got && it.k === 'shard')) continue;
-    const sx = ox + it.x * S, sy = oy + it.y * S, bob = Math.sin(G.t * 3 + it.x) * S * .05;
-    ctx.save(); ctx.translate(sx, sy + bob);
-    if (it.k === 'relic') { ctx.fillStyle = `rgba(255,214,110,${a})`; ctx.strokeStyle = `rgba(255,240,190,${a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -S * .3); ctx.lineTo(S * .2, 0); ctx.lineTo(0, S * .3); ctx.lineTo(-S * .2, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    else if (it.k === 'orb') { ctx.fillStyle = `rgba(120,230,255,${a})`; ctx.beginPath(); ctx.arc(0, 0, S * .13, 0, 7); ctx.fill(); }
-    else if (it.k === 'heart') { ctx.globalAlpha = a; heart(0, 0, S * .4, true); }
-    else { ctx.fillStyle = `rgba(190,170,255,${a})`; ctx.fillRect(-S * .12, -S * .12, S * .24, S * .24); }
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
-  for (const f of flares) {
-    const sx = ox + f.x * S, sy = oy + f.y * S, a = Math.min(1, f.t / 3), gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, S * 3.5);
-    gr.addColorStop(0, `rgba(255,200,120,${.5 * a})`); gr.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - S * 4, sy - S * 4, S * 8, S * 8);
-    ctx.fillStyle = `rgba(255,230,170,${a})`; ctx.beginPath(); ctx.arc(sx, sy, S * .1, 0, 7); ctx.fill();
-  }
-  for (const e of ents) {
-    const a = tl(e.x, e.y); if (a < .08) continue;
-    const sx = ox + e.x * S, sy = oy + e.y * S, giant = e.t === 'G', r = S * (giant ? .8 : .36) * (1 + .06 * Math.sin(G.t * 5 + e.x));
-    const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 2.2); gr.addColorStop(0, `rgba(255,60,90,${a * .55})`); gr.addColorStop(1, 'rgba(255,60,90,0)');
-    ctx.fillStyle = gr; ctx.fillRect(sx - r * 2.2, sy - r * 2.2, r * 4.4, r * 4.4);
-    ctx.fillStyle = giant ? `rgba(60,10,40,${a})` : `rgba(40,6,20,${a})`; ctx.strokeStyle = `rgba(255,70,100,${a})`; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke();
-    if (giant) for (let q = 0; q < 6; q++) { const an = q / 6 * Math.PI * 2 + G.t * .6; ctx.beginPath(); ctx.moveTo(sx + Math.cos(an) * r, sy + Math.sin(an) * r); ctx.lineTo(sx + Math.cos(an + .3) * r * 1.6, sy + Math.sin(an + .3) * r * 1.6); ctx.stroke(); }
-    ctx.fillStyle = `rgba(255,230,230,${a})`; const ex = r * .32;
-    ctx.beginPath(); ctx.arc(sx - ex, sy - r * .1, r * .13, 0, 7); ctx.arc(sx + ex, sy - r * .1, r * .13, 0, 7); ctx.fill();
-  }
-  if (P && G.state !== 'title') {
-    const sx = ox + P.x * S, sy = oy + P.y * S, gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, S * 2.2);
-    gr.addColorStop(0, 'rgba(210,255,250,.30)'); gr.addColorStop(1, 'rgba(210,255,250,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - S * 2.2, sy - S * 2.2, S * 4.4, S * 4.4);
-    if (!(P.inv > 0 && Math.floor(P.inv * 12) % 2)) { ctx.fillStyle = '#eafffb'; ctx.beginPath(); ctx.arc(sx, sy, S * .2, 0, 7); ctx.fill(); ctx.fillStyle = `rgba(${cs},.9)`; ctx.beginPath(); ctx.arc(sx, sy, S * .1, 0, 7); ctx.fill(); }
-    for (const p of pings) { const r = (G.t - p.t0) * p.speed * S; if (r < S * 16) { ctx.strokeStyle = `rgba(${cs},${Math.max(0, .22 - r / (S * 70))})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox + p.x * S, oy + p.y * S, r, 0, 7); ctx.stroke(); } }
-  }
-  ctx.fillStyle = `rgba(${cs},1)`;
-  for (const d of dust) { ctx.globalAlpha = d.a * .8; ctx.fillRect(d.x * W, d.y * H, 2, 2); }
-  ctx.globalAlpha = 1;
-  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-  if (G.red > 0) { ctx.fillStyle = `rgba(255,30,60,${Math.min(.4, G.red * .4) * rf})`; ctx.fillRect(0, 0, W, H); }
-  if (P && G.state !== 'title') drawHud(ox, oy, cs);
-}
-function drawHud(ox, oy, cs) {
-  const u = Math.max(.85, Math.min(1.6, Math.min(W, H) / 560)), pad = 16 * u, top = Math.max(pad, 10);
-  for (let i = 0; i < P.maxhp; i++) heart(pad + 12 * u + i * 26 * u, top + 12 * u, 13 * u, i < P.hp);
-  const bw = 110 * u, by = top + 32 * u;
-  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(pad, by, bw, 7 * u);
-  ctx.fillStyle = P.en < 34 ? '#ff8a5a' : `rgb(${cs})`; ctx.fillRect(pad, by, bw * P.en / P.maxen, 7 * u);
-  ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(pad + bw * 34 / P.maxen, by - 2 * u, 1.5, 11 * u);
-  ctx.font = `${12 * u}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.55)';
-  ctx.fillText(`flares ${P.flares}`, pad, by + 24 * u);
-  ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(`${ZONES[LV.zone].name}  \u00B7  level ${G.L + 1}`, W / 2, top + 14 * u);
-  for (let i = 0; i < LV.relics.length; i++) { const x = W / 2 + (i - (LV.relics.length - 1) / 2) * 24 * u, y = top + 36 * u; ctx.fillStyle = i < P.relics ? '#ffd66e' : 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.moveTo(x, y - 8 * u); ctx.lineTo(x + 6 * u, y); ctx.lineTo(x, y + 8 * u); ctx.lineTo(x - 6 * u, y); ctx.closePath(); ctx.fill(); }
-  if (G.state === 'play') {
-    if (P.relics >= LV.relics.length) {
-      const ex = ox + (LV.exit.x + .5) * S, ey = oy + (LV.exit.y + .5) * S;
-      if (ex < 0 || ey < 0 || ex > W || ey > H) {
-        const ang = Math.atan2(ey - H / 2, ex - W / 2), rx = W / 2 - 34, ry = H / 2 - 34, kk = Math.min(rx / (Math.abs(Math.cos(ang)) || 1e-6), ry / (Math.abs(Math.sin(ang)) || 1e-6));
-        ctx.save(); ctx.translate(W / 2 + Math.cos(ang) * kk, H / 2 + Math.sin(ang) * kk); ctx.rotate(ang); ctx.fillStyle = `rgba(255,214,110,${.7 + .3 * Math.sin(G.t * 5)})`;
-        ctx.beginPath(); ctx.moveTo(14 * u, 0); ctx.lineTo(-10 * u, -10 * u); ctx.lineTo(-5 * u, 0); ctx.lineTo(-10 * u, 10 * u); ctx.closePath(); ctx.fill(); ctx.restore();
-      }
-    }
-    if (IN.stick) {
-      ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(IN.stick.x, IN.stick.y, 52, 0, 7); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(IN.stick.x + IN.stick.dx * 52, IN.stick.y + IN.stick.dy * 52, 22, 0, 7); ctx.fill();
-    }
-    if (G.msgT > 0) {
-      ctx.globalAlpha = Math.min(1, G.msgT); ctx.font = `${15 * u}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-      const words = G.msg.split(' '), lines = []; let ln = '';
-      words.forEach(wd => { const t = ln ? ln + ' ' + wd : wd; if (ctx.measureText(t).width > Math.min(W - 40, 520 * u)) { lines.push(ln); ln = wd; } else ln = t; });
-      lines.push(ln); lines.forEach((t, i) => ctx.fillText(t, W / 2, H * .22 + i * 21 * u)); ctx.globalAlpha = 1;
-    }
-    if (G.hint > 0 && !IN.touch) {
-      ctx.globalAlpha = Math.min(1, G.hint / 3) * .6; ctx.font = `${12 * u}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
-      ctx.fillText('WASD / arrows move   SPACE ping   Q whisper   E flare   SHIFT sneak   F fullscreen', pad, H - pad); ctx.globalAlpha = 1;
-    }
-  }
 }
 
 /* ---------- input ---------- */
