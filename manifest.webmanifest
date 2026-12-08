@@ -1,6 +1,6 @@
 {
-  "name": "HUSH: Echoes Below",
-  "short_name": "HUSH",
+  "name": "OLI: A Sonar Adventure",
+  "short_name": "OLI",
   "description": "A sonar adventure in the dark.",
   "start_url": "./index.html",
   "display": "fullscreen",

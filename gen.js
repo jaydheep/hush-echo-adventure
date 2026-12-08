@@ -2,7 +2,7 @@
 /* Zones, story text and the cave generator. Every level is built from a fixed seed. */
 const ZONES = [
   { name: 'Whispering Caves', col: [96, 235, 205], bg: [3, 12, 15], size: [44, 30], lis: 2, haz: 0, flow: 0, ice: 0, ping: 1, giant: 0,
-    intro: 'Soft stone and cold water. The Hush is thin here, but something is already listening.' },
+    intro: 'Soft stone and cold water. The Stillness is thin here, but something is already listening.' },
   { name: 'Glass Grotto', col: [130, 195, 255], bg: [3, 8, 20], size: [50, 34], lis: 3, haz: 1, flow: 0, ice: 1, ping: 1.2, giant: 0,
     intro: 'The floor is ice and the walls are glass. Sound travels far here, and so do you. Slide carefully.' },
   { name: 'Drowned Ruins', col: [255, 214, 120], bg: [14, 9, 3], size: [54, 36], lis: 3, haz: 1, flow: 6, ice: 0, ping: 1, giant: 0,
@@ -10,20 +10,20 @@ const ZONES = [
   { name: 'Ember Veins', col: [255, 130, 80], bg: [16, 5, 2], size: [58, 38], lis: 4, haz: 2, flow: 0, ice: 0, ping: 1, giant: 0,
     intro: 'Rivers of fire hide in the dark. You will only see them when your echo touches them.' },
   { name: 'The Hollow', col: [200, 130, 255], bg: [9, 3, 16], size: [62, 42], lis: 4, haz: 1, flow: 0, ice: 0, ping: 1, giant: 1,
-    intro: 'The heart of the Hush. The Bell is close. So is the thing that swallowed the sound.' }
+    intro: 'The heart of the Stillness. The Bell is close. So is the thing that swallowed the sound.' }
 ];
 const STORY = {
-  intro: 'Long ago the Deep rang with bells. Then the Hush came and swallowed every sound, and with the sound went the light. You are Ekko, the last spark of an echo. Your voice can show the world, but every call is heard by what hunts in the dark. Find the Heart Bell. Ring it. Bring the sound home.',
-  ending: 'The Bell rang, and the sound rolled through every cave. The Hush broke like glass. Far above, for the first time in a hundred years, someone heard a bird sing. Ekko faded into the echo, and the echo stayed.'
+  intro: 'Long ago the Deep rang with bells. Then the Stillness came and swallowed every sound, and with the sound went the light. You are Oli, the last spark of an echo. Your voice can show the world, but every call is heard by what hunts in the dark. Find the Heart Bell. Ring it. Bring the sound home.',
+  ending: 'The Bell rang, and the sound rolled through every cave. The Stillness broke like glass. Far above, for the first time in a hundred years, someone heard a bird sing. Oli faded into the echo, and the echo stayed.'
 };
 const LORE = [
   'A bell chime, trapped in stone: "Do not shout. It listens for shouting."',
   'Scratched on a wall: "Whisper when you can. Walk softly when you cannot."',
-  'A diary page: "The Listeners are blind. They only follow sound. Be quiet and they wander."',
+  'A diary page: "The Hearkers are blind. They only follow sound. Be quiet and they wander."',
   'Frozen in glass: "Ice carries a voice twice as far. Mind the edges."',
   'A sailor\'s note: "The rivers push. Use them, or fight them, but do not ignore them."',
   'A map scrap: "Three relics wake the gate. The gate does not wake for the greedy."',
-  'Carved in gold: "Our city rang so loud that the Hush came to see what we were."',
+  'Carved in gold: "Our city rang so loud that the Stillness came to see what we were."',
   'Whispered by the water: "The flares are loud when they are lit. Choose where you light them."',
   'A burnt page: "Fire does not make sound. Fire does not forgive."',
   'Heat-cracked stone: "The lava sleeps. Your echo wakes its colour, not the lava."',
@@ -31,7 +31,7 @@ const LORE = [
   'Black glass: "The Giant does not hunt you. It hunts the sound you make."',
   'A child\'s drawing of a bell. Under it: "Ring it for us."',
   'Cold script: "Even the Giant sleeps if the cave stays quiet."',
-  'The last shard: "You were never the silence, Ekko. You were always the echo."'
+  'The last shard: "You were never the silence, Oli. You were always the echo."'
 ];
 
 function rng(seed) {

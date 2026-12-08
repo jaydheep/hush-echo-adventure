@@ -58,13 +58,13 @@ function levelSelect() {
 function openPause() { if (G.state !== 'play') return; G.state = 'pause'; panel('pause'); }
 function resume() { if (G.state !== 'pause') return; G.state = 'play'; panel(null); syncHud(); }
 
-function onDead() { $('deadMsg').textContent = pick(['The Hush swallowed your echo.', 'Something heard you.', 'Too loud. Too slow.', 'The dark closed in.']); panel('dead'); }
+function onDead() { $('deadMsg').textContent = pick(['The Stillness swallowed your echo.', 'Something heard you.', 'Too loud. Too slow.', 'The dark closed in.']); panel('dead'); }
 function onWin(st) {
   const L = G.L, final = L === 14;
   SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(14, L + 1));
   SAVE.best[L] = Math.max(SAVE.best[L] || 0, st.stars); saveAll();
   $('winTitle').textContent = final ? 'The Bell is ringing' : `Level ${L + 1} complete`;
-  $('winStats').innerHTML = `<div><dt>Time</dt><dd>${mmss(st.time)}</dd></div><div><dt>Hits</dt><dd>${st.hits}</dd></div><div><dt>Stars</dt><dd>${'\u2605'.repeat(st.stars)}</dd></div>`;
+  $('winStats').innerHTML = `<div><dt>Time</dt><dd>${mmss(st.time)}</dd></div><div><dt>Hits</dt><dd>${st.hits}</dd></div><div><dt>Crystals</dt><dd>${st.crystals}</dd></div><div><dt>Stars</dt><dd>${'\u2605'.repeat(st.stars)}</dd></div>`;
   $('winNext').textContent = final ? 'Hear the ending' : (L % 3 === 2 ? 'Choose a gift' : 'Next level');
   $('winNext').onclick = () => {
     if (final) story(STORY.ending, 'Back to the surface', () => { SAVE.unlocked = 14; saveAll(); toTitle(); });

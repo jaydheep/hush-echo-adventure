@@ -48,6 +48,8 @@ const SFX = {
   hurt: () => tone(180, 45, .5, 'sawtooth', .28),
   die: () => tone(300, 40, 1.4, 'sawtooth', .3, .5),
   win: () => [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, .8, 'sine', .15, .6, i * .11)),
+  crystal: () => [659, 988, 1319].forEach((f, i) => tone(f, f, .9, 'sine', .13, .8, i * .07)),
+  chapter: () => tone(90, 300, 1.2, 'sine', .12, .6),
   growl: v => tone(85, 55, .6, 'sawtooth', .1 * v, .2),
   beat: v => tone(62, 40, .14, 'sine', .3 * v),
   bell: () => [110, 220, 330, 440, 660, 880].forEach((f, i) => tone(f, f * .995, 4, 'sine', .2 / (i + 1) + .03, .8, i * .02))

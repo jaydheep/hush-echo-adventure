@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>HUSH: Echoes Below</title>
+<title>OLI: A Sonar Adventure</title>
 <meta name="author" content="jaydheep R (JK)">
-<meta name="description" content="HUSH is a sonar adventure. The world is dark, your echo is the only light, and everything that hunts you can hear it too.">
+<meta name="description" content="OLI is a sonar adventure. The world is dark, your echo is the only light, and everything that hunts you can hear it too.">
 <meta name="theme-color" content="#03080b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,15 +31,16 @@
 
 <div id="ui" class="on">
   <section id="title" class="panel">
-    <h1>HUSH</h1>
-    <p class="sub">Echoes Below</p>
+    <h1>OLI</h1>
+    <p class="sub">A Sonar Adventure</p>
     <p class="blurb">The world is dark. Your echo is the only light, and everything that hunts you can hear it too.</p>
     <button id="btnContinue" class="cta" type="button">Begin</button>
     <button id="btnLevels" type="button">Levels</button>
     <div class="two"><button id="btnHelp" type="button">How to play</button><button id="btnSettings" type="button">Settings</button></div>
     <button id="btnFs2" type="button">Full screen</button>
-    <small class="credit">Created by jaydheep R (JK)</small>
+    <small class="credit">Created by jaydheep R (JK) &middot; <i>oli</i> means sound in Tamil</small>
   </section>
+  <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
 
   <section id="story" class="panel" hidden>
     <p id="storyText" class="story"></p>
@@ -50,9 +51,9 @@
     <h2>How to play</h2>
     <ul class="how">
       <li><b>You cannot see.</b> Send a <b>PING</b> and the sound spreads through the cave, lighting up walls, relics, hazards and hunters as it reaches them. Sound bends around corners.</li>
-      <li><b>Everything hears you.</b> Pings and loud footsteps call the blind Listeners to the spot. Sneak to move silently. A WHISPER is quieter and costs less.</li>
+      <li><b>Everything hears you.</b> Pings and loud footsteps call the blind Hearkers to the spot. Sneak to move silently. A WHISPER is quieter and costs less.</li>
       <li>Collect all the <b>relics</b>, then follow the golden arrow to the gate. Reach the Heart Bell in the deepest cave.</li>
-      <li><b>Flares</b> light a small area for a while, but they are loud when they land.</li>
+      <li><b>Flares</b> light a small area for a while, but they are loud when they land. <b>Resonant crystals</b> wake when your echo touches them and keep the cave lit, restore your echo and, if you wake them all, heal you.</li>
       <li class="keys"><b>Keyboard:</b> WASD or arrows move, Space ping, Q whisper, E flare, Shift sneak, Esc pause, F full screen.</li>
       <li class="keys"><b>Touch:</b> drag on the left side to move (a gentle push sneaks), use the buttons on the right.</li>
     </ul>
@@ -102,6 +103,7 @@
 <script src="audio.js"></script>
 <script src="gen.js"></script>
 <script src="ui.js"></script>
+<script src="render.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
