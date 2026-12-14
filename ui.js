@@ -5,12 +5,16 @@ const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); retu
 const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const SET = Object.assign({ sound: true, amb: true, vib: true, diff: 'normal', memory: false, reduce: false, touch: 'auto' }, rd('hush-set', {}));
 const SAVE = Object.assign({ unlocked: 0, best: {}, shards: {}, seen: false }, rd('hush-save', {}));
-SAVE.up = Object.assign({ battery: 0, steps: 0, echo: 0, heart: 0, fins: 0 }, SAVE.up || {});
+SAVE.up = Object.assign({ battery: 0, steps: 0, echo: 0, heart: 0, fins: 0, flares: 0, reson: 0 }, SAVE.up || {});
+SAVE.unlocked = Math.min(SAVE.unlocked || 0, FINAL);
 const saveAll = () => { wr('hush-set', SET); wr('hush-save', SAVE); };
 const DIFFS = { calm: { en: .6, es: .85, regen: 1.4 }, normal: { en: 1, es: 1, regen: 1 }, dread: { en: 1.4, es: 1.15, regen: .8 } };
-const UPS = { battery: ['Deep Lungs', '+25 echo energy'], steps: ['Soft Steps', 'Quieter footsteps'], echo: ['Far Echo', '+15% ping range'], heart: ['Brave Heart', '+1 heart'], fins: ['Swift Spark', '+8% speed'] };
+const UPS = {
+  battery: ['Deep Lungs', '+25 echo energy'], steps: ['Soft Steps', 'Quieter footsteps'], echo: ['Far Echo', '+15% ping range'], heart: ['Brave Heart', '+1 heart'],
+  fins: ['Swift Spark', '+8% speed'], flares: ['Spare Flares', '+1 flare at the start of every level'], reson: ['Deep Resonance', 'Crystals give +15 more echo energy']
+};
 const PANELS = ['title', 'story', 'select', 'settings', 'pause', 'dead', 'win', 'gift', 'help'];
-let settingsBack = 'title';
+let settingsBack = 'title', selW = 0;
 
 function panel(id) {
   PANELS.forEach(p => { $(p).hidden = p !== id; });
@@ -25,6 +29,17 @@ function syncHud() {
 }
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+/* on a phone the game wants to be wide: go full screen and lock landscape where the browser allows it */
+function lockLand() { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) {} }
+function enterGameMode() {
+  if (!IN.touch) return;
+  try {
+    const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (rq && !(document.fullscreenElement || document.webkitFullscreenElement)) { const r = rq.call(el); if (r && r.then) r.then(lockLand, lockLand); else lockLand(); }
+    else lockLand();
+  } catch (e) {}
+}
+
 function story(text, label, next) {
   $('storyText').textContent = text; $('storyGo').textContent = label || 'Continue';
   $('storyGo').onclick = next; panel('story');
@@ -33,56 +48,62 @@ function toTitle() { G.state = 'title'; demoStart(); panel('title'); $('btnConti
 function begin() {
   audioInit();
   if (!SAVE.seen) story(STORY.intro, 'Wake the echo', () => { SAVE.seen = true; saveAll(); panel('help'); $('helpGo').onclick = () => beginLevel(0); });
-  else beginLevel(Math.min(14, SAVE.unlocked));
+  else beginLevel(Math.min(FINAL, SAVE.unlocked));
 }
 function beginLevel(L) {
-  audioInit(); panel(null); startLevel(L);
+  audioInit(); enterGameMode(); panel(null); startLevel(L);
   syncHud();
 }
-function levelSelect() {
-  const box = $('levels'); box.innerHTML = '';
-  ZONES.forEach((Z, zi) => {
-    const h = document.createElement('div'); h.className = 'zh'; h.textContent = `${zi + 1}. ${Z.name}`; h.style.color = `rgb(${Z.col})`; box.appendChild(h);
-    const row = document.createElement('div'); row.className = 'lrow';
-    for (let s = 0; s < 3; s++) {
-      const L = zi * 3 + s, b = document.createElement('button'); b.type = 'button';
-      const st = SAVE.best[L] || 0;
+
+function levelSelect() { selW = Math.floor(Math.min(FINAL, SAVE.unlocked) / PER); renderSelect(); panel('select'); }
+function renderSelect() {
+  const box = $('levels'), Z = ZONES[selW]; box.innerHTML = ''; themeUI(selW);
+  let sum = 0; for (let s = 0; s < PER; s++) sum += SAVE.best[selW * PER + s] || 0;
+  const nav = document.createElement('div'); nav.className = 'wnav';
+  const mk = (txt, d) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.disabled = selW + d < 0 || selW + d >= ZONES.length; b.onclick = () => { selW += d; renderSelect(); }; return b; };
+  const mid = document.createElement('div'); mid.className = 'wmid';
+  mid.innerHTML = `<b style="color:rgb(${Z.col})">${selW + 1}. ${Z.name}</b><small>World ${selW + 1} of ${ZONES.length} \u00B7 ${sum}/${PER * 3} \u2605</small>`;
+  nav.appendChild(mk('\u25C0', -1)); nav.appendChild(mid); nav.appendChild(mk('\u25B6', 1)); box.appendChild(nav);
+  const d = document.createElement('p'); d.className = 'wdesc'; d.textContent = Z.intro; box.appendChild(d);
+  for (let row = 0; row < 2; row++) {
+    const r = document.createElement('div'); r.className = 'lrow';
+    for (let c = 0; c < 3; c++) {
+      const L = selW * PER + row * 3 + c, b = document.createElement('button'), st = SAVE.best[L] || 0; b.type = 'button';
       b.innerHTML = `<b>${L + 1}</b><small>${L > SAVE.unlocked ? 'locked' : '\u2605'.repeat(st) + '\u2606'.repeat(3 - st)}</small>`;
-      b.disabled = L > SAVE.unlocked; b.onclick = () => beginLevel(L);
-      row.appendChild(b);
+      b.disabled = L > SAVE.unlocked; b.onclick = () => beginLevel(L); r.appendChild(b);
     }
-    box.appendChild(row);
-  });
-  panel('select');
+    box.appendChild(r);
+  }
 }
 function openPause() { if (G.state !== 'play') return; G.state = 'pause'; panel('pause'); }
 function resume() { if (G.state !== 'pause') return; G.state = 'play'; panel(null); syncHud(); }
 
 function onDead() { $('deadMsg').textContent = pick(['The Stillness swallowed your echo.', 'Something heard you.', 'Too loud. Too slow.', 'The dark closed in.']); panel('dead'); }
 function onWin(st) {
-  const L = G.L, final = L === 14;
-  SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(14, L + 1));
+  const L = G.L, final = L === FINAL, endW = (L + 1) % PER === 0;
+  SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(FINAL, L + 1));
   SAVE.best[L] = Math.max(SAVE.best[L] || 0, st.stars); saveAll();
   $('winTitle').textContent = final ? 'The Bell is ringing' : `Level ${L + 1} complete`;
   $('winStats').innerHTML = `<div><dt>Time</dt><dd>${mmss(st.time)}</dd></div><div><dt>Hits</dt><dd>${st.hits}</dd></div><div><dt>Crystals</dt><dd>${st.crystals}</dd></div><div><dt>Stars</dt><dd>${'\u2605'.repeat(st.stars)}</dd></div>`;
-  $('winNext').textContent = final ? 'Hear the ending' : (L % 3 === 2 ? 'Choose a gift' : 'Next level');
+  $('winNext').textContent = final ? 'Hear the ending' : (endW ? 'Choose a gift' : 'Next level');
   $('winNext').onclick = () => {
-    if (final) story(STORY.ending, 'Back to the surface', () => { SAVE.unlocked = 14; saveAll(); toTitle(); });
-    else if (L % 3 === 2) gift(L);
+    if (final) story(STORY.ending, 'Back to the surface', () => { SAVE.unlocked = FINAL; saveAll(); toTitle(); });
+    else if (endW) gift(L);
     else beginLevel(L + 1);
   };
   $('winAgain').onclick = () => beginLevel(L);
   panel('win');
 }
 function gift(L) {
+  const next = ZONES[Math.floor((L + 1) / PER)], go = () => story(next.intro, 'Descend', () => beginLevel(L + 1));
   const pool = Object.keys(UPS).filter(k => SAVE.up[k] < 3).sort(() => Math.random() - .5).slice(0, 3), box = $('gifts'); box.innerHTML = '';
   pool.forEach(k => {
     const b = document.createElement('button'); b.type = 'button';
     b.innerHTML = `<b>${UPS[k][0]}</b><span>${UPS[k][1]}</span><small>level ${SAVE.up[k] + 1} of 3</small>`;
-    b.onclick = () => { SAVE.up[k]++; saveAll(); story(ZONES[Math.floor((L + 1) / 3)].intro, 'Descend', () => beginLevel(L + 1)); };
+    b.onclick = () => { SAVE.up[k]++; saveAll(); go(); };
     box.appendChild(b);
   });
-  if (!pool.length) { story(ZONES[Math.floor((L + 1) / 3)].intro, 'Descend', () => beginLevel(L + 1)); return; }
+  if (!pool.length) { go(); return; }
   panel('gift');
 }
 
@@ -118,7 +139,7 @@ function toggleFs() {
   const d = document, el = d.documentElement;
   try {
     if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-    else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    else { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (IN.touch && r && r.then) r.then(lockLand, () => {}); }
   } catch (e) {}
 }
 

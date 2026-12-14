@@ -50,6 +50,8 @@ const SFX = {
   win: () => [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, .8, 'sine', .15, .6, i * .11)),
   crystal: () => [659, 988, 1319].forEach((f, i) => tone(f, f, .9, 'sine', .13, .8, i * .07)),
   chapter: () => tone(90, 300, 1.2, 'sine', .12, .6),
+  static: () => { tone(3000, 200, .5, 'sawtooth', .07); tone(1800, 120, .6, 'square', .04, .3); },
+  portal: () => { tone(260, 1100, .3, 'sine', .14, .5); tone(1100, 330, .35, 'triangle', .1, .5, .12); },
   growl: v => tone(85, 55, .6, 'sawtooth', .1 * v, .2),
   beat: v => tone(62, 40, .14, 'sine', .3 * v),
   bell: () => [110, 220, 330, 440, 660, 880].forEach((f, i) => tone(f, f * .995, 4, 'sine', .2 / (i + 1) + .03, .8, i * .02))
