@@ -1,10 +1,10 @@
 {
   "name": "OLI: A Sonar Adventure",
   "short_name": "OLI",
-  "description": "A sonar adventure in the dark.",
+  "description": "A sonar adventure in the dark with 90 levels.",
   "start_url": "./index.html",
   "display": "fullscreen",
-  "orientation": "any",
+  "orientation": "landscape",
   "background_color": "#03080b",
   "theme_color": "#03080b",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
